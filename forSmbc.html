@@ -95,6 +95,11 @@
       white-space: normal !important;
     }
 
+    .search-input-row {
+      position: relative;
+      width: 100%;
+    }
+
     .search-input {
       width: 100%;
       text-align: left;
@@ -104,6 +109,28 @@
       border-radius: 4px;
       box-sizing: border-box;
       background-color: #fff;
+    }
+
+    .search-input.has-yutai-link {
+      padding-right: 68px;
+    }
+
+    .yutai-link {
+      display: none;
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      white-space: nowrap;
+      font-size: 0.85em;
+      color: #0056b3;
+      text-decoration: underline;
+      background-color: #fff;
+      padding-left: 4px;
+    }
+
+    .yutai-link:hover {
+      color: #003d80;
     }
 
     .suggestion-list {
@@ -217,8 +244,11 @@
   </div>
 
   <div class="search-container">
-    <input type="text" id="stockSearchInput" class="search-input" placeholder="コード または 会社名を入力 (例: 1301)"
-      autocomplete="off" onfocus="this.select();">
+    <div class="search-input-row">
+      <input type="text" id="stockSearchInput" class="search-input" placeholder="コード または 会社名を入力 (例: 1301)"
+        autocomplete="off" onfocus="this.select();">
+      <a id="yutaiLink" class="yutai-link" href="#" target="_blank" rel="noopener noreferrer">優待情報</a>
+    </div>
     <ul id="suggestionList" class="suggestion-list" style="display: none;"></ul>
     <div id="selectedStockInfo" class="selected-stock-info"></div>
   </div>
@@ -290,6 +320,7 @@
             amountInput.setAttribute('min', stepStr);
 
             document.getElementById('stockStepButtons').style.display = 'block';
+            updateYutaiLink(code);
             const infoDiv = document.getElementById('selectedStockInfo');
             let shares = Math.round((parseFloat(amountInput.value) * 10000) / selectedStockPrice);
             if (isNaN(shares) || shares < 0) shares = 0;
@@ -299,6 +330,21 @@
       } catch (e) {
         console.error("data.jsonの読み込みに失敗しました:", e);
         document.getElementById('selectedStockInfo').textContent = "※株価データのロードに失敗しました";
+      }
+    }
+
+    function updateYutaiLink(code) {
+      const yutaiLink = document.getElementById('yutaiLink');
+      const searchInput = document.getElementById('stockSearchInput');
+      if (!yutaiLink) return;
+      if (code) {
+        yutaiLink.href = `https://minkabu.jp/stock/${encodeURIComponent(code)}/yutai`;
+        yutaiLink.style.display = 'inline-block';
+        if (searchInput) searchInput.classList.add('has-yutai-link');
+      } else {
+        yutaiLink.href = '#';
+        yutaiLink.style.display = 'none';
+        if (searchInput) searchInput.classList.remove('has-yutai-link');
       }
     }
 
@@ -333,6 +379,7 @@
       }
 
       searchInput.addEventListener('input', () => {
+        updateYutaiLink(null);
         const rawQuery = searchInput.value.trim().toLowerCase();
         const query = toKanaNormal(rawQuery);
 
@@ -391,6 +438,7 @@
               amountInput.value = stepStr;
 
               document.getElementById('stockStepButtons').style.display = 'block';
+              updateYutaiLink(item.code);
               infoDiv.innerHTML = `<strong>100</strong>株 = <strong>${stepStr}</strong> 万円`;
 
               updateDisplay();
@@ -634,6 +682,7 @@
           amountInput.setAttribute('step', 'any');
           amountInput.removeAttribute('min');
           document.getElementById('stockStepButtons').style.display = 'none';
+          updateYutaiLink(null);
         } else {
           let shares = Math.round((parseFloat(amountInput.value) * 10000) / selectedStockPrice);
           if (isNaN(shares) || shares < 0) shares = 0;
